@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cây thông Noel</title>
+<style>
+  :root {
+    --night-top: #0b1a2e;
+    --night-bottom: #16384a;
+    --pine-1: #1f6b4a;
+    --pine-2: #17583c;
+    --pine-3: #0f452f;
+    --gold: #ffd166;
+    --snow: #f4f8fb;
+    --trunk: #5a3a24;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background: linear-gradient(var(--night-top), var(--night-bottom));
+    color: var(--snow);
+    font-family: "Palatino Linotype", Palatino, Georgia, serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    overflow: hidden; position: relative;
+  }
+  canvas#snow { position: fixed; inset: 0; pointer-events: none; }
+  main { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; }
+  h1 { font-size: clamp(1.6rem, 5vw, 2.6rem); font-weight: 400; letter-spacing: .02em; text-align: center; }
+  svg { width: min(86vw, 420px); height: auto; max-height: 68vh; overflow: visible; }
+  .light { transition: opacity .4s; transform-box: fill-box; transform-origin: center; animation: twinkle 2.4s ease-in-out infinite; }
+  .off .light { opacity: .12; animation: none; }
+  .off .star-glow { opacity: 0; }
+  .star-glow { transition: opacity .4s; animation: pulse 3s ease-in-out infinite; }
+  @keyframes twinkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
+  @keyframes pulse { 0%, 100% { opacity: .9; } 50% { opacity: .5; } }
+  button {
+    font: inherit; font-size: 1rem; color: var(--night-top); background: var(--gold);
+    border: 0; border-radius: 999px; padding: 10px 24px; cursor: pointer;
+  }
+  button:hover { filter: brightness(1.08); }
+  button:focus-visible { outline: 3px solid var(--snow); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { .light, .star-glow { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main id="scene">
+  <h1>Giáng sinh an lành</h1>
+
+  <svg viewBox="0 0 400 560" role="img" aria-label="Cây thông Noel với đèn nhấp nháy và quà">
+    <defs>
+      <radialGradient id="glow">
+        <stop offset="0" stop-color="#ffe9a8" stop-opacity=".95"/>
+        <stop offset="1" stop-color="#ffd166" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+
+    <circle class="star-glow" cx="200" cy="58" r="46" fill="url(#glow)"/>
+    <polygon id="star" fill="#ffd166" stroke="#f4b942" stroke-width="2" stroke-linejoin="round"/>
+
+    <polygon points="200,70 275,215 125,215" fill="var(--pine-1)"/>
+    <polygon points="200,130 312,305 88,305" fill="var(--pine-2)"/>
+    <polygon points="200,200 350,410 50,410" fill="var(--pine-3)"/>
+    <rect x="172" y="410" width="56" height="52" rx="4" fill="var(--trunk)"/>
+
+    <g id="lights"></g>
+
+    <!-- quà -->
+    <rect x="64" y="470" width="70" height="56" rx="4" fill="#d64545"/>
+    <rect x="94" y="470" width="10" height="56" fill="#ffd166"/>
+    <rect x="64" y="493" width="70" height="10" fill="#ffd166"/>
+
+    <rect x="276" y="486" width="62" height="40" rx="4" fill="#3f7fd6"/>
+    <rect x="303" y="486" width="9" height="40" fill="#f4f8fb"/>
+    <rect x="276" y="502" width="62" height="8" fill="#f4f8fb"/>
+
+    <rect x="146" y="498" width="48" height="28" rx="4" fill="#e8a33d"/>
+    <rect x="166" y="498" width="8" height="28" fill="#d64545"/>
+
+    <!-- tuyết dưới gốc -->
+    <ellipse cx="200" cy="534" rx="190" ry="16" fill="var(--snow)" opacity=".92"/>
+  </svg>
+
+  <button id="toggle" type="button" aria-pressed="true">Tắt đèn</button>
+</main>
+
+<script>
+  // Ngôi sao 5 cánh
+  (function () {
+    const cx = 200, cy = 58, R = 24, r = 10, pts = [];
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? r : R;
+      pts.push((cx + d * Math.cos(a)).toFixed(1) + "," + (cy + d * Math.sin(a)).toFixed(1));
+    }
+    document.getElementById("star").setAttribute("points", pts.join(" "));
+  })();
+
+  // Đèn và bóng trang trí rải trên ba tầng cây
+  (function () {
+    const g = document.getElementById("lights");
+    const colors = ["#ff5c5c", "#ffd166", "#6ec6ff", "#ff9ff3", "#9bf06b"];
+    const tiers = [
+      { ay: 70, by: 215, hw: 75 },
+      { ay: 130, by: 305, hw: 112 },
+      { ay: 200, by: 410, hw: 150 }
+    ];
+    let seed = 7;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const ns = "http://www.w3.org/2000/svg";
+    let n = 0;
+    tiers.forEach((t, i) => {
+      const count = 10 + i * 4;
+      for (let k = 0; k < count; k++) {
+        const y = t.ay + 28 + rand() * (t.by - t.ay - 42);
+        const w = t.hw * (y - t.ay) / (t.by - t.ay) - 12;
+        const x = 200 + (rand() * 2 - 1) * w;
+        const c = document.createElementNS(ns, "circle");
+        c.setAttribute("cx", x.toFixed(1));
+        c.setAttribute("cy", y.toFixed(1));
+        const ball = k % 4 === 0;
+        c.setAttribute("r", ball ? 6 : 3.6);
+        c.setAttribute("fill", colors[n++ % colors.length]);
+        if (ball) c.setAttribute("stroke", "#ffffff55");
+        c.setAttribute("class", "light");
+        c.style.animationDelay = (rand() * 2.4).toFixed(2) + "s";
+        g.appendChild(c);
+      }
+    });
+  })();
+
+  // Bật/tắt đèn
+  const scene = document.getElementById("scene");
+  const btn = document.getElementById("toggle");
+  btn.addEventListener("click", () => {
+    const off = scene.classList.toggle("off");
+    btn.textContent = off ? "Bật đèn" : "Tắt đèn";
+    btn.setAttribute("aria-pressed", String(!off));
+  });
+
+  // Tuyết rơi
+  (function () {
+    const cv = document.getElementById("snow"), ctx = cv.getContext("2d");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let W, H, flakes = [];
+    function resize() {
+      W = cv.width = innerWidth; H = cv.height = innerHeight;
+      flakes = Array.from({ length: Math.round(W / 9) }, () => ({
+        x: Math.random() * W, y: Math.random() * H,
+        r: 1 + Math.random() * 2.6, v: .4 + Math.random() * 1.1, p: Math.random() * 6.28
+      }));
+    }
+    function tick(t) {
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = "rgba(244,248,251,.85)";
+      for (const f of flakes) {
+        f.y += f.v;
+        f.x += Math.sin(t / 1200 + f.p) * .4;
+        if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    }
+    addEventListener("resize", resize);
+    resize(); requestAnimationFrame(tick);
+  })();
+</script>
+</body>
+</html>
